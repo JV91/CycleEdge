@@ -153,6 +153,23 @@
                 <span>365d Z &middot; 130d SMA &middot; +0.25 entry / +0.15 exit</span>
             </div>
         </div>
+        <!-- Trading mode -->
+        <div class="mode-wrap">
+            <label class="mode-toggle">
+                <input type="checkbox" id="cycleGateToggle">
+                <span class="mode-slider"></span>
+                <span class="mode-label">Cycle-turn mode &mdash; hold through the bull run, trade only at cycle turns</span>
+            </label>
+            <div class="mode-desc" id="cycleGateDesc">
+                <strong>Off:</strong> trades every Z-score crossover (57 trades since 2016, 1.00&times; buy &amp; hold).
+                <strong>On:</strong> ignores every signal except the first SELL after a cycle top and the first BUY
+                in the accumulation window (3 trades, 11.7&times; buy &amp; hold on past cycles).
+                <span class="mode-warn">Anchored to cycle top/bottom dates &mdash; the future leg is only as good as the
+                predicted top. Being ~30 days late historically erased the edge.</span>
+                <span class="mode-warn" id="cycleGateNote" style="display:none"></span>
+            </div>
+        </div>
+
         <div class="params-grid">
             <div class="param">
                 <div class="param-header">
@@ -513,6 +530,7 @@
 <script src="js/indicators.js"></script>
 <script src="js/portfolio.js"></script>
 <script src="js/prediction.js"></script>
+<script src="js/cycle_gate.js"></script>
 <script src="js/app_history.js"></script>
 <script src="js/strategy.js"></script>
 <script src="js/main.js"></script>

@@ -2074,3 +2074,70 @@ footer {
     .hist-verdict { flex-direction: column; align-items: flex-start; gap: 8px; }
     .hist-status  { margin-left: 0; }
 }
+
+/* ── Trading mode toggle ── */
+.mode-wrap {
+    background: #0a0a14;
+    border: 1px solid #1c1c2e;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+}
+
+.mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    user-select: none;
+}
+.mode-toggle input { display: none; }
+
+.mode-slider {
+    position: relative;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 20px;
+    border-radius: 10px;
+    background: #2a2a42;
+    transition: background 0.18s;
+}
+.mode-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #6a6a88;
+    transition: transform 0.18s, background 0.18s;
+}
+.mode-toggle input:checked + .mode-slider { background: #00cc6644; }
+.mode-toggle input:checked + .mode-slider::after {
+    transform: translateX(18px);
+    background: #00cc66;
+}
+
+.mode-label {
+    font-size: 0.78rem;
+    color: #c8c8e0;
+    line-height: 1.4;
+}
+.mode-toggle input:checked ~ .mode-label { color: #eaeaf4; }
+
+.mode-desc {
+    font-size: 0.72rem;
+    line-height: 1.65;
+    color: #6a6a88;
+    margin-top: 9px;
+    padding-left: 49px;
+}
+.mode-desc strong { color: #9a9ab8; font-weight: 600; }
+.mode-warn {
+    display: block;
+    margin-top: 5px;
+    color: #f7931a99;
+}
+
+@media (max-width: 640px) {
+    .mode-desc { padding-left: 0; }
+}

@@ -322,6 +322,20 @@ function renderAppHistory() {
         </div>
 
         <div class="hist-reason">
+            <div class="hist-reason-h">Cycle-turn mode, and why it is not indicator-driven</div>
+            <div class="hist-reason-p">The Strategy Parameters panel has a <strong>Cycle-turn mode</strong> toggle:
+            hold through the bull run, and trade only the first SELL after a cycle top and the first BUY in the
+            accumulation window. On past cycles that returned <strong>11.7× buy &amp; hold since 2016 with 3 trades</strong>,
+            against 1.00× and 57 trades for the default every-crossover rule — the default gets whipsawed.
+            The obvious "pure" version gates sells on a power-law valuation threshold so no dates are needed, and it
+            <em>does not work</em>: the power-law ratio at each top has collapsed (9.81× → 6.22× → 2.82× → 1.22×), so a
+            threshold catching 2013 misses the last two, and one catching 2025 fires on roughly half of all days before 2020.
+            Tested, that variant scored 0.27×–1.65× depending on where the threshold sat — a spread that is noise.
+            So the mode anchors on cycle dates instead, and the cost is stated plainly: being <strong>~30 days late on the
+            top erased the edge</strong> (11.7× → 1.0×) in testing. Its future leg is only as good as the predicted top.</div>
+        </div>
+
+        <div class="hist-reason">
             <div class="hist-reason-h">Everything here is a base case, not a forecast</div>
             <div class="hist-reason-p">These are cycle-shaped projections built from four prior cycles — a sample
             size of four, in a market whose structure changes every cycle. They are useful for framing DCA and exit

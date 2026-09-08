@@ -112,6 +112,29 @@ function updatePerfStats() {
     document.getElementById('pStatTrades').textContent = trades;
     document.getElementById('pStatTime').textContent   = fmtPct(buyDays / (ei - pvSi));
 
+    // Cold-start caveat: in cycle-turn mode the first BUY is gated to an
+    // accumulation window, so a stats window starting well before that window
+    // shows the strategy sitting in cash through an entire bull run. That is an
+    // artifact of where the stats start, not a property of the strategy — say so
+    // rather than letting the number read as underperformance.
+    const cgNote = document.getElementById('cycleGateNote');
+    if (cgNote) {
+        let firstBuy = -1;
+        for (let i = pvSi + 1; i <= ei; i++) {
+            if (signals[i] === 'buy' && signals[i - 1] !== 'buy') { firstBuy = i; break; }
+        }
+        const coldStart = typeof cgEnabled === 'function' && cgEnabled()
+            && firstBuy > 0 && (dates[firstBuy] - dates[pvSi]) > 365 * 86400000;
+        if (coldStart) {
+            cgNote.style.display = '';
+            cgNote.textContent = '⚠ Stats start ' + fmtDate(dates[pvSi]) + ' but the first gated entry is '
+                + fmtDate(dates[firstBuy]) + ' — the strategy sits in cash until then, which understates it. '
+                + 'Set “Stats from” to a year at or after the first entry for a like-for-like comparison.';
+        } else {
+            cgNote.style.display = 'none';
+        }
+    }
+
     // Leveraged backtest — uses the BTC Lev multiplier from the SI allocation panel
     const levMult = parseFloat(document.getElementById('btcLevMult')?.value) || 1;
     const levEl    = document.getElementById('pStatLev');
@@ -335,7 +358,13 @@ function updateFromParams() {
     document.getElementById('exitBufVal').textContent  = (exitBuf  >= 0 ? '+' : '') + exitBuf.toFixed(2);
 
     const result = computeSignals(prices, zWin, smaWin, entryBuf, exitBuf);
-    signals.splice(0, signals.length, ...result.signals);
+    // Cycle-turn mode: hold through bull-market noise, act only at cycle turns.
+    // The z-score series is unchanged (the gauge still shows raw crossovers);
+    // only the traded signal is gated.
+    const tradedSignals = (typeof applyCycleGate === 'function' && typeof cgEnabled === 'function' && cgEnabled())
+        ? applyCycleGate(result.signals, dates)
+        : result.signals;
+    signals.splice(0, signals.length, ...tradedSignals);
     zArr.splice(0, zArr.length, ...result.zArr);
     zSma.splice(0, zSma.length, ...result.zSma);
 
@@ -1072,6 +1101,17 @@ async function init() {
 
     // Default stats start year to 2022
     document.getElementById('startYear').value = '2022';
+
+    // ── Cycle-turn mode toggle ────────────────────────────────────────────────
+    // Persisted so the chosen trading mode survives a reload.
+    const _cgEl = document.getElementById('cycleGateToggle');
+    if (_cgEl) {
+        try { _cgEl.checked = localStorage.getItem('btcCycleGate') === '1'; } catch (e) {}
+        _cgEl.addEventListener('change', () => {
+            try { localStorage.setItem('btcCycleGate', _cgEl.checked ? '1' : '0'); } catch (e) {}
+            updateFromParams();
+        });
+    }
 
     updateFromParams();
 
