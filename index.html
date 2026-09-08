@@ -514,7 +514,25 @@
     </div>
 
     <!-- Portfolio Panel (visible when logged in) -->
-    <div class="panel" id="portfolioPanel" style="display:none">
+    <!-- Signed-out placeholder: the portfolio tracker (manual trade entry, Kraken
+         CSV import, P&L) is fully built but only renders when logged in. Without
+         this, there is nothing on the page telling you the feature exists. -->
+    <div class="panel" id="portfolioSignedOut" data-panel="portfolio-out">
+        <div class="panel-header">
+            <div class="panel-title">Real Portfolio — Log Your Actual Trades</div>
+        </div>
+        <div class="signed-out-body">
+            <div class="signed-out-text">
+                Record your real buys and sells — by hand, or imported from a Kraken CSV export —
+                and the app tracks average entry, unrealized and realized P&amp;L, and plots your
+                actual trades against the strategy on the price chart.
+                <span class="signed-out-dim">Trades are stored to your account, so they follow you between devices.</span>
+            </div>
+            <button id="portfolioSignInBtn" class="small-btn">Log in to use</button>
+        </div>
+    </div>
+
+    <div class="panel" id="portfolioPanel" data-panel="portfolio" style="display:none">
         <!-- Content is injected by portfolio_tracker.js initPortfolioTracker() -->
     </div>
 

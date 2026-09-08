@@ -1154,11 +1154,21 @@ async function init() {
     if (typeof renderAppHistory === 'function') renderAppHistory();
     // initSettings() and startPricePolling() called later after poll fn is defined
 
+    // Signed-out portfolio placeholder: its button opens the same auth modal
+    // as the header login, so the feature is one click from where it is described.
+    const _pSignIn = document.getElementById('portfolioSignInBtn');
+    if (_pSignIn) {
+        _pSignIn.addEventListener('click', e => {
+            e.stopPropagation();
+            document.getElementById('authBtn')?.click();
+        });
+    }
+
     // ── Collapsible panels ────────────────────────────────────────────────────
     // Everything except the price chart starts collapsed. Fully expanded the
     // page runs ~8000px (11 screens), which buries the one thing most visits
     // are for: what the signal says today. Each panel's state is remembered.
-    const PANEL_OPEN_BY_DEFAULT = ['price'];
+    const PANEL_OPEN_BY_DEFAULT = ['price', 'portfolio', 'portfolio-out'];
     const PANEL_STATE_KEY = 'btcPanelState';
 
     const readPanelState = () => {

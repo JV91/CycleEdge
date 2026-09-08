@@ -2195,3 +2195,19 @@ footer {
 #cycleClock .cc-title::before { content: '▾ '; font-size: 0.8em; opacity: 0.4; }
 #cycleClock.cc-collapsed .cc-title::before { content: '▸ '; }
 #cycleClock.cc-collapsed > *:not(.cc-header) { display: none !important; }
+
+/* ── Signed-out feature placeholder ── */
+.signed-out-body {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.signed-out-text {
+    flex: 1 1 320px;
+    font-size: 0.79rem;
+    line-height: 1.65;
+    color: #8a8aa8;
+}
+.signed-out-dim { display: block; margin-top: 4px; color: #55556e; font-size: 0.74rem; }
+#portfolioSignInBtn { flex: 0 0 auto; }

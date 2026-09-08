@@ -141,6 +141,9 @@ function _updateAuthUI(session) {
         }
         if (saveRow) saveRow.style.display = 'flex';
         if (portfolioPanel) portfolioPanel.style.display = '';
+        // Hide the signed-out placeholder once the real panel is available.
+        const _pOut = document.getElementById('portfolioSignedOut');
+        if (_pOut) _pOut.style.display = 'none';
         _refreshSettingsDropdown();
         if (typeof renderPortfolioEntries === 'function') renderPortfolioEntries();
         if (typeof updateTradesOverlay === 'function') updateTradesOverlay();
@@ -160,6 +163,8 @@ function _updateAuthUI(session) {
         if (userEl) { userEl.textContent = ''; userEl.style.display = 'none'; }
         if (saveRow) saveRow.style.display = 'none';
         if (portfolioPanel) portfolioPanel.style.display = 'none';
+        const _pOut2 = document.getElementById('portfolioSignedOut');
+        if (_pOut2) _pOut2.style.display = '';
         const alertsPanel = document.getElementById('alertsPanel');
         if (alertsPanel) alertsPanel.style.display = 'none';
     }
