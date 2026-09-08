@@ -203,7 +203,14 @@ function generatePredictedSignals(zWin, smaWin, entryBuf, exitBuf) {
     const combDates = dates.slice(-lookback).concat(futurePts.map(p => p.x));
 
     const result   = computeSignals(combined, zWin, smaWin, entryBuf, exitBuf);
-    const sigArr   = result.signals;
+    // Cycle-turn mode must shape the PROJECTION too, not just the historical
+    // backtest. Without this the forward plan still sells on every predicted
+    // Z-crossover — including mid-bull-run exits years before the cycle top —
+    // which is exactly what the mode exists to avoid. Gate the stitched series
+    // (real tail + future) so the buy/sell state carries across the boundary.
+    const sigArr = (typeof applyCycleGate === 'function' && typeof cgEnabled === 'function' && cgEnabled())
+        ? applyCycleGate(result.signals, combDates)
+        : result.signals;
 
     // Extract crossover events only in the future portion
     const futureStart = realSlice.length;
