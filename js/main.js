@@ -1091,6 +1091,9 @@ async function init() {
     if (typeof initAuth === 'function') initAuth();
     if (typeof initPortfolioTracker === 'function') initPortfolioTracker();
     if (typeof initAlerts === 'function') initAlerts();
+    // App History documents the model versions and re-reads live cycle state,
+    // so it must render after price data and predLineUSD are in place.
+    if (typeof renderAppHistory === 'function') renderAppHistory();
     // initSettings() and startPricePolling() called later after poll fn is defined
 
     // ── Collapsible panels ────────────────────────────────────────────────────

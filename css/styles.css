@@ -1894,3 +1894,183 @@ footer {
     margin-top: 4px;
     flex-shrink: 0;
 }
+
+/* ── App History panel ── */
+.hist-intro {
+    font-size: 0.8rem;
+    line-height: 1.65;
+    color: #8a8aa8;
+    margin-bottom: 18px;
+    max-width: 900px;
+}
+
+.hist-section-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #f7931a;
+    margin: 26px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #1c1c2e;
+}
+
+/* Verdict banner */
+.hist-verdict {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+}
+.hist-verdict-in  { background: #00cc6611; border: 1px solid #00cc6644; }
+.hist-verdict-out { background: #f7931a11; border: 1px solid #f7931a44; }
+.hist-verdict-score {
+    font-size: 1.05rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #eaeaf4;
+}
+.hist-verdict-in  .hist-verdict-score { color: #00cc66; }
+.hist-verdict-out .hist-verdict-score { color: #f7931a; }
+.hist-verdict-text { font-size: 0.78rem; line-height: 1.6; color: #a8a8c0; }
+
+/* Version cards */
+.hist-version {
+    background: #0a0a14;
+    border: 1px solid #1c1c2e;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+}
+.hist-version-current { border-color: #00cc6644; }
+.hist-version-retired { opacity: 0.94; }
+
+.hist-version-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.hist-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+}
+.hist-badge-retired { background: #2a2a42; color: #8a8aa8; }
+.hist-badge-current { background: #00cc6622; color: #00cc66; border: 1px solid #00cc6655; }
+
+.hist-version-name   { font-size: 0.95rem; font-weight: 600; color: #eaeaf4; }
+.hist-version-period { font-size: 0.72rem; color: #55556e; }
+.hist-status {
+    margin-left: auto;
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 5px;
+}
+.hist-status-retired { background: #ff555518; color: #ff5555; }
+.hist-status-current { background: #00cc6618; color: #00cc66; }
+
+.hist-version-summary {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #a8a8c0;
+    margin-bottom: 12px;
+}
+
+.hist-sub {
+    font-size: 0.63rem;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: #55556e;
+    margin: 14px 0 7px;
+}
+
+.hist-list { margin: 0 0 4px; padding-left: 18px; }
+.hist-list li {
+    font-size: 0.77rem;
+    line-height: 1.6;
+    color: #9a9ab8;
+    margin-bottom: 5px;
+}
+.hist-list-good li { color: #8fce9f; }
+
+/* Reason blocks */
+.hist-reason {
+    background: #0e0e18;
+    border-left: 2px solid #2a2a42;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}
+.hist-reason-h {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #d8d8ec;
+    margin-bottom: 4px;
+}
+.hist-reason-p {
+    font-size: 0.77rem;
+    line-height: 1.65;
+    color: #8a8aa8;
+}
+.hist-reason-p code {
+    background: #1c1c2e;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.73rem;
+    color: #f7931a;
+}
+
+.hist-note-block {
+    font-size: 0.77rem;
+    line-height: 1.65;
+    color: #8a8aa8;
+    margin-bottom: 10px;
+    max-width: 900px;
+}
+
+/* Tables */
+.hist-table-wrap { overflow-x: auto; }
+.hist-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-bottom: 6px;
+}
+.hist-table th {
+    text-align: left;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: #55556e;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-bottom: 1px solid #1c1c2e;
+    white-space: nowrap;
+}
+.hist-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #14141f;
+    color: #9a9ab8;
+    line-height: 1.5;
+    vertical-align: top;
+}
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-strong { color: #d8d8ec; font-weight: 500; white-space: nowrap; }
+.hist-num    { color: #c8c8e0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hist-note   { color: #6a6a88; font-size: 0.72rem; }
+.hist-err    { color: #ff5555; font-weight: 600; white-space: nowrap; }
+.hist-pass   { color: #00cc66; font-weight: 600; white-space: nowrap; }
+.hist-fail   { color: #ff5555; font-weight: 600; white-space: nowrap; }
+.hist-table-wrong td:first-child { color: #ff8888; }
+
+@media (max-width: 640px) {
+    .hist-verdict { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .hist-status  { margin-left: 0; }
+}
