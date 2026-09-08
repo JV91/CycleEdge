@@ -327,6 +327,10 @@ async function switchCurrency(currency) {
     rebuildTopBottomLabels();
     applyStartFilter();
     priceChart.update('none');
+    // The reset above puts the axis back to the full range, which renders the
+    // price series as a flat band until the user zooms. Re-fit to what is
+    // actually visible now that the datasets carry the new currency's values.
+    if (typeof window.autoScaleY === 'function') window.autoScaleY(priceChart);
     updateCurrentStats();
     updatePerfStats();
     renderStrategyDashboard();
@@ -509,6 +513,9 @@ async function init() {
 
     // Auto-scale Y axis to visible price data so zoomed views don't look flat.
     // Considers both the real price line (ds 0) and the prediction line (ds 6).
+    // Exposed on window so module-scope helpers (switchCurrency) can re-fit the
+    // Y axis after they rewrite dataset values.
+    window.autoScaleY = autoScaleY;
     function autoScaleY(chart) {
         const { min: xMin, max: xMax } = chart.scales.x;
         let lo = Infinity, hi = -Infinity;
