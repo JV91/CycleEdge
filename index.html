@@ -376,6 +376,20 @@
             </div>
         </div>
 
+        <!-- Extra buys: any number of one-off purchases, any month -->
+        <div class="si-triggers">
+            <div class="si-triggers-title">
+                Extra Buys — add any one-off purchase to the plan (as many as you like)
+                <button id="siExtraBuyAdd" class="small-btn" style="margin-left:10px">+ Add buy</button>
+            </div>
+            <div id="siExtraBuysList" class="eb-list"></div>
+            <div class="eb-hint">
+                These are <strong>planned</strong> buys layered onto the projection above.
+                Trades you have already made go in the Real Portfolio panel instead.
+            </div>
+            <input type="hidden" id="siExtraBuys" value="[]">
+        </div>
+
         <!-- Opportunistic bottom entries -->
         <div class="si-triggers">
             <div class="si-triggers-title">Opportunistic Entries — one-time lump sum at a specific date (e.g. predicted bottom)</div>
@@ -555,6 +569,7 @@
 <script src="js/prediction.js"></script>
 <script src="js/cycle_gate.js"></script>
 <script src="js/today.js"></script>
+<script src="js/extra_buys.js"></script>
 <script src="js/app_history.js"></script>
 <script src="js/strategy.js"></script>
 <script src="js/main.js"></script>

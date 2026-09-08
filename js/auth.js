@@ -13,7 +13,8 @@ const SI_INPUT_IDS = [
     'siOppMstrAmt', 'siOppMstrDate', 'siOppLevAmt', 'siOppLevDate',
     'siUseZSignals', 'siZSigBuyAmt', 'siZSigSellPct',
     'siSigBuyDipPct', 'siSigBuyAmt', 'siSigSellDropPct', 'siSigSellThresh', 'siSigSellPct',
-    'siHoldLevTop', 'siHoldMstrTop'
+    'siHoldLevTop', 'siHoldMstrTop',
+    'siExtraBuys'
 ];
 
 // Checkbox IDs
@@ -102,6 +103,9 @@ function _applyInputValues(settings) {
         // Fire change event so any listeners update (e.g. prediction line)
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
+    // Extra buys live in a hidden JSON field, so its rows must be redrawn
+    // whenever settings are applied (page restore or loading a saved set).
+    if (typeof renderExtraBuys === 'function') renderExtraBuys();
 }
 
 // ── LocalStorage auto-save ────────────────────────────────────────────────────

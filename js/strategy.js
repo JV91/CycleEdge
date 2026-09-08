@@ -89,6 +89,17 @@ function siBuildPlan() {
         }
     }
 
+    // Extra buys, bucketed to the plan's month grid (first of month).
+    const extraBuysByMonth = new Map();
+    if (typeof getExtraBuys === 'function') {
+        for (const eb of getExtraBuys()) {
+            const d = new Date(eb.ts); d.setDate(1); d.setHours(0, 0, 0, 0);
+            const k = d.getTime();
+            if (!extraBuysByMonth.has(k)) extraBuysByMonth.set(k, []);
+            extraBuysByMonth.get(k).push(eb);
+        }
+    }
+
     const allocTotal = allocDirect + allocLev + allocMSTR;
     document.getElementById('allocWarn').textContent =
         Math.abs(allocTotal - 100) > 0.5 ? `⚠ Allocations sum to ${allocTotal}% (should be 100%)` : '';
@@ -215,6 +226,32 @@ function siBuildPlan() {
             note = (note ? note + ' · ' : '') + `Lev BTC entry ${fmtSI(oppLevAmt)}`;
         }
 
+        // Extra buys — arbitrary one-off purchases the user added for this month.
+        // Bucketed by month so several in the same month all apply.
+        const ebThisMonth = extraBuysByMonth.get(t);
+        let extraSpend = 0;
+        if (ebThisMonth) {
+            for (const eb of ebThisMonth) {
+                if (eb.amount <= 0) continue;
+                extraSpend += eb.amount;
+                if (eb.asset === 'mstr') {
+                    addToMstr(eb.amount);
+                } else if (eb.asset === 'lev') {
+                    addToLev(eb.amount);
+                } else {
+                    const dDirect = eb.amount * (allocDirect / 100);
+                    const dLev    = eb.amount * (allocLev    / 100);
+                    const dMSTR   = eb.amount * (allocMSTR   / 100);
+                    btcBought     += dDirect / price;
+                    btcDirectHeld += dDirect / price;
+                    if (dLev  > 0) addToLev(dLev);
+                    if (dMSTR > 0) addToMstr(dMSTR);
+                }
+                totalInvested += eb.amount;
+                note = (note ? note + ' · ' : '') + `Extra buy ${fmtSI(eb.amount)}`;
+            }
+        }
+
         // Signal buy: dip from high-water mark
         if (sigBuyAmt > 0 && sigBuyDipPct > 0 && priceHWM > 0 && priceUSD <= priceHWM * (1 - sigBuyDipPct / 100)) {
             const dDirect = sigBuyAmt * (allocDirect / 100);
@@ -315,7 +352,7 @@ function siBuildPlan() {
 
         rows.push({
             ts: t, phase: siPhase(t),
-            deployThis, price, btcBought,
+            deployThis: deployThis + extraSpend, price, btcBought,
             btcTotal: btcDirectHeld,
             totalValue, note
         });
@@ -495,7 +532,7 @@ function renderStrategyDashboard() {
  'siOppMstrAmt','siOppMstrDate','siOppLevAmt','siOppLevDate',
  'siUseZSignals','siZSigBuyAmt','siZSigSellPct',
  'siSigBuyDipPct','siSigBuyAmt','siSigSellDropPct','siSigSellThresh','siSigSellPct',
- 'siHoldLevTop','siHoldMstrTop'].forEach(id => {
+ 'siHoldLevTop','siHoldMstrTop','siExtraBuys'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => { renderStrategyDashboard(); if (id === 'btcLevMult' && typeof updatePerfStats === 'function') updatePerfStats(); });
     if (el) el.addEventListener('input',  () => { renderStrategyDashboard(); if (id === 'btcLevMult' && typeof updatePerfStats === 'function') updatePerfStats(); });

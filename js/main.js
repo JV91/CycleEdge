@@ -1152,6 +1152,7 @@ async function init() {
     // App History documents the model versions and re-reads live cycle state,
     // so it must render after price data and predLineUSD are in place.
     if (typeof renderAppHistory === 'function') renderAppHistory();
+    if (typeof initExtraBuys === 'function') initExtraBuys();
     // initSettings() and startPricePolling() called later after poll fn is defined
 
     // Signed-out portfolio placeholder: its button opens the same auth modal

@@ -2211,3 +2211,44 @@ footer {
 }
 .signed-out-dim { display: block; margin-top: 4px; color: #55556e; font-size: 0.74rem; }
 #portfolioSignInBtn { flex: 0 0 auto; }
+
+/* ── Extra buys ── */
+.eb-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+
+.eb-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.eb-row input[type="month"],
+.eb-row input[type="number"],
+.eb-row select {
+    background: #0a0a14;
+    border: 1px solid #2a2a42;
+    color: #c8c8e0;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.75rem;
+    font-family: inherit;
+}
+.eb-row input[type="number"] { width: 100px; }
+.eb-row input[type="month"]  { width: 140px; }
+.eb-row select { min-width: 130px; }
+.eb-curr { font-size: 0.72rem; color: #55556e; }
+
+.eb-del {
+    background: none;
+    border: 1px solid #2a2a42;
+    color: #ff5555;
+    border-radius: 6px;
+    width: 24px; height: 24px;
+    line-height: 1;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+.eb-del:hover { background: #ff555518; border-color: #ff555555; }
+
+.eb-empty { font-size: 0.74rem; color: #444; padding: 6px 0; }
+.eb-hint  { font-size: 0.71rem; color: #55556e; line-height: 1.55; }
+.eb-hint strong { color: #8a8aa8; }
