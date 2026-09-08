@@ -2,9 +2,14 @@
 // Run with: node scripts/update-data.js
 // Updates data/btc.json and data/mstr.json with latest prices.
 
-const https = require('https');
-const fs    = require('fs');
-const path  = require('path');
+import https from 'https';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// package.json sets "type": "module" (required by vitest), so this script is
+// ESM: no require, and __dirname must be derived from import.meta.url.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 
