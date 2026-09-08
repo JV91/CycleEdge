@@ -190,13 +190,29 @@ function syncPredictedCycleMarkers() {
     }
 
     const bot = CYCLE_BOTTOMS[CYCLE_BOTTOMS.length - 1];
-    if (bot && bot.predicted) {
+    if (bot) {
         const rangeWidthUSD = (bot.rangeHigh - bot.rangeLow) / 2;
-        bot.x = botPt.x;
-        bot.y = botPt.y * currencyRate;
-        bot._yUSD = botPt.y;
-        bot.rangeLow  = Math.max(0, botPt.y - rangeWidthUSD);
-        bot.rangeHigh = botPt.y + rangeWidthUSD;
+        // Once the indicators confirm the cycle low is already in, the marker
+        // becomes a CONFIRMED bottom at the real historical low — not a
+        // prediction. Otherwise it tracks the trough of the projected curve.
+        const st = (typeof detectCycleState === 'function') ? detectCycleState() : null;
+        if (st && st.bottomIsIn) {
+            bot.predicted = false;
+            bot.x     = st.lowTs;
+            bot._yUSD = st.lowPrice;
+            bot.y     = st.lowPrice * currencyRate;
+            bot.rangeLow  = st.lowPrice;
+            bot.rangeHigh = st.lowPrice;
+            bot.pct   = ((st.lowPrice / st.topPrice - 1) * 100).toFixed(0) + '%';
+            bot.daysFromTop = Math.round(st.daysTopToLow);
+        } else {
+            bot.predicted = true;
+            bot.x = botPt.x;
+            bot.y = botPt.y * currencyRate;
+            bot._yUSD = botPt.y;
+            bot.rangeLow  = Math.max(0, botPt.y - rangeWidthUSD);
+            bot.rangeHigh = botPt.y + rangeWidthUSD;
+        }
     }
 }
 
@@ -414,8 +430,8 @@ async function init() {
     const ma300wDs  = dates.map((d, i) => ({ x: d, y: ma300wRaw[i] }));
     const mkTierDs = offset => dates.map((d, i) => ({ x: d, y: zSma[i] !== null ? zSma[i] + offset : null }));
     predLineUSD = generatePredictionLine(
-        parseFloat(document.getElementById('siProjTopPrice')?.value) || 250000,
-        parseFloat(document.getElementById('siProjBottomPrice')?.value) || 52000
+        parseFloat(document.getElementById('siProjTopPrice')?.value) || SI_PRED_TOP.priceUSD,
+        parseFloat(document.getElementById('siProjBottomPrice')?.value) || SI_PRED_BOTTOM.priceUSD
     );
     syncPredictedCycleMarkers();
     // predSignals built later in updateFromParams → rebuildPredSignals
@@ -969,8 +985,8 @@ async function init() {
 
     // Projected bottom/top price — regenerate prediction line and re-render strategy
     const rebuildPredLine = () => {
-        const projTop    = Math.max(50000, parseFloat(document.getElementById('siProjTopPrice').value)    || 250000);
-        const projBottom = Math.max(5000,  parseFloat(document.getElementById('siProjBottomPrice').value) || 52000);
+        const projTop    = Math.max(50000, parseFloat(document.getElementById('siProjTopPrice').value)    || SI_PRED_TOP.priceUSD);
+        const projBottom = Math.max(5000,  parseFloat(document.getElementById('siProjBottomPrice').value) || SI_PRED_BOTTOM.priceUSD);
         predLineUSD = generatePredictionLine(projTop, projBottom);
         rebuildTopBottomLabels();
         priceChart.data.datasets[6].data = predLineUSD.map(p => ({ x: p.x, y: p.y * currencyRate }));
@@ -1149,8 +1165,8 @@ async function init() {
             }
 
             predLineUSD = generatePredictionLine(
-                parseFloat(document.getElementById('siProjTopPrice')?.value)    || 250000,
-                parseFloat(document.getElementById('siProjBottomPrice')?.value) || 52000
+                parseFloat(document.getElementById('siProjTopPrice')?.value)    || SI_PRED_TOP.priceUSD,
+                parseFloat(document.getElementById('siProjBottomPrice')?.value) || SI_PRED_BOTTOM.priceUSD
             );
             rebuildTopBottomLabels();
 

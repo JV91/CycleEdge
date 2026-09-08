@@ -69,7 +69,7 @@ function makeStratCtx(inputValues = DEFAULT_INPUTS, extraGlobals = {}) {
             style:            { display: '' },
         }),
     };
-    return load(ctx, 'constants.js', 'prediction.js', 'strategy.js');
+    return load(ctx, 'constants.js', 'formatting.js', 'prediction.js', 'strategy.js');
 }
 
 // Convenience: run siBuildPlan with default inputs
@@ -243,7 +243,7 @@ function makeWarnCtx(inputValues) {
             style: { display: '' },
         }),
     };
-    load(ctx, 'constants.js', 'prediction.js', 'strategy.js');
+    load(ctx, 'constants.js', 'formatting.js', 'prediction.js', 'strategy.js');
     return { ctx, getWarn: () => warnText };
 }
 
@@ -270,15 +270,17 @@ describe('siBuildPlan — last monthly buy note', () => {
         const plan = buildPlan();
         // tStop = SI_PRED_TOP.ts - 6 months. The last month with monthlyThis > 0
         // is the month where siAddMonths(t, 1) > tStop. That row should have the note.
+        // A month can carry several notes joined by ' · ' (e.g. an exit tier
+        // firing in the same month), so match on content rather than equality.
         const lastMonthlyRow = plan.rows
-            .filter(r => r.note === 'Last monthly buy')
+            .filter(r => r.note && r.note.includes('Last monthly buy'))
             .pop();
         expect(lastMonthlyRow).toBeDefined();
     });
 
     it('only one row carries the "Last monthly buy" note', () => {
         const plan = buildPlan();
-        const count = plan.rows.filter(r => r.note === 'Last monthly buy').length;
+        const count = plan.rows.filter(r => r.note && r.note.includes('Last monthly buy')).length;
         expect(count).toBe(1);
     });
 });

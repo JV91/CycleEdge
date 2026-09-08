@@ -3,61 +3,120 @@
 
 import { makeContext, load } from './helpers.js';
 
-// ── Test data setup ───────────────────────────────────────────────────────────
-// The cycle-repeat algorithm needs real historical data spanning the 2020 cycle
-// so it can propagate weekly price ratios forward.
-// We generate a synthetic daily price series from 2020-01-01 to tNow.
+// The indicator-driven model HARD-ANCHORS the prediction to the latest real
+// price and decides, from indicators, whether the cycle bottom is already in.
 
 const DAY  = 86400000;
 const WEEK = 7 * DAY;
 
-function makePriceHistory(endDate = new Date('2026-01-01')) {
-    const start = new Date('2020-01-01').getTime();
-    const end   = endDate.getTime();
-    const testDates  = [];
-    const testPrices = [];
-    for (let t = start; t <= end; t += DAY) {
-        testDates.push(t);
-        // Synthetic BTC-like price: oscillating between 15000 and 85000
-        const progress = (t - start) / (end - start);
-        const p = 15000 + 70000 * (0.5 + 0.5 * Math.sin(progress * Math.PI * 6));
-        testPrices.push(Math.round(p));
+// Build a daily series from {date, price} waypoints, log-interpolated.
+function buildSeries(waypoints) {
+    const testDates = [], testPrices = [];
+    for (let i = 0; i < waypoints.length - 1; i++) {
+        const t0 = new Date(waypoints[i].date).getTime();
+        const t1 = new Date(waypoints[i + 1].date).getTime();
+        const p0 = waypoints[i].price, p1 = waypoints[i + 1].price;
+        for (let t = t0; t < t1; t += DAY) {
+            const f = (t - t0) / (t1 - t0);
+            testDates.push(t);
+            testPrices.push(Math.round(Math.exp(Math.log(p0) + f * (Math.log(p1) - Math.log(p0)))));
+        }
     }
+    const last = waypoints[waypoints.length - 1];
+    testDates.push(new Date(last.date).getTime());
+    testPrices.push(last.price);
     return { testDates, testPrices };
 }
 
-const { testDates, testPrices } = makePriceHistory(new Date('2026-01-01'));
+// Long ramp from 2018 so the 1400-day 200W MA window is populated.
+const PREAMBLE = [
+    { date: '2018-01-01', price: 14000 },
+    { date: '2020-05-11', price: 8600 },
+    { date: '2021-11-10', price: 69000 },
+    { date: '2022-11-21', price: 15500 },
+    { date: '2024-04-19', price: 64000 },
+];
 
-// generatePredictionLine anchors on the last non-predicted CYCLE_TOPS entry,
-// not on "today" — mirror that here with a fixed top price/date.
-const lastRealTop = { x: new Date('2025-10-06').getTime(), y: 60000, _yUSD: 60000, halvingYear: 2024, predicted: false };
-const predictedTop = { x: new Date('2029-07-15').getTime(), y: 250000, _yUSD: 250000, predicted: true };
-const tTop = lastRealTop.x;
-const pTop = lastRealTop._yUSD;
+// Case A - bottom IS in: deep decline to a low, then a sustained recovery.
+const BOTTOM_IN = buildSeries([
+    ...PREAMBLE,
+    { date: '2025-10-06', price: 124659 },
+    { date: '2026-06-30', price: 58625 },
+    { date: '2026-09-01', price: 77372 },
+]);
 
-function makeCtx() {
-    const ctx = makeContext({
-        dates: testDates,
-        pricesUSD: testPrices,
+// Case B - bottom NOT in: still falling, only weeks past the top.
+const STILL_FALLING = buildSeries([
+    ...PREAMBLE,
+    { date: '2025-10-06', price: 124659 },
+    { date: '2026-01-15', price: 95605 },
+]);
+
+function makeCtx(series = BOTTOM_IN) {
+    return load(makeContext({
+        dates: series.testDates,
+        pricesUSD: series.testPrices,
         predLineUSD: null,
-        CYCLE_TOPS: [lastRealTop, predictedTop],
-    });
-    return load(ctx, 'prediction.js');
+    }), 'prediction.js');
 }
 
+const PROJ_TOP    = 191505;
+const PROJ_BOTTOM = 52000;
+
+// ── detectCycleState tests ────────────────────────────────────────────────────
+
+describe('detectCycleState', () => {
+    it('identifies the cycle top as the post-halving high', () => {
+        const st = makeCtx().detectCycleState();
+        expect(new Date(st.topTs).toISOString().slice(0, 10)).toBe('2025-10-06');
+        expect(st.topPrice).toBeCloseTo(124659, -2);
+    });
+
+    it('identifies the low after the top', () => {
+        const st = makeCtx().detectCycleState();
+        expect(new Date(st.lowTs).toISOString().slice(0, 10)).toBe('2026-06-30');
+        expect(st.lowPrice).toBeCloseTo(58625, -2);
+    });
+
+    it('flags bottomIsIn when the indicators confirm it', () => {
+        const st = makeCtx(BOTTOM_IN).detectCycleState();
+        expect(st.bottomIsIn).toBe(true);
+        expect(st.score).toBeGreaterThanOrEqual(4);
+    });
+
+    it('does NOT flag bottomIsIn weeks after the top while still falling', () => {
+        const st = makeCtx(STILL_FALLING).detectCycleState();
+        expect(st.bottomIsIn).toBe(false);
+    });
+
+    it('computes a negative drawdown from top to low', () => {
+        const st = makeCtx().detectCycleState();
+        expect(st.drawdown).toBeLessThan(0);
+    });
+});
+
 // ── generatePredictionLine tests ──────────────────────────────────────────────
+
 describe('generatePredictionLine', () => {
     let pts;
     beforeEach(() => {
-        pts = makeCtx().generatePredictionLine(201521, 27800);
+        pts = makeCtx().generatePredictionLine(PROJ_TOP, PROJ_BOTTOM);
     });
 
-    it('starts at the last real cycle top price', () => {
-        expect(pts[0].y).toBe(pTop);
+    it('HARD-ANCHORS the first point to the latest real price', () => {
+        const prices = BOTTOM_IN.testPrices;
+        expect(pts[0].y).toBe(prices[prices.length - 1]);
     });
 
-    it('x values start from the last real cycle top date', () => {
-        expect(pts[0].x).toBe(tTop);
+    it('starts at the latest real date, not at the cycle top', () => {
+        const d = BOTTOM_IN.testDates;
+        expect(pts[0].x).toBe(d[d.length - 1]);
+    });
+
+    it('never drifts from real price at the anchor', () => {
+        const prices = BOTTOM_IN.testPrices;
+        const err = Math.abs(pts[0].y / prices[prices.length - 1] - 1);
+        expect(err).toBeLessThan(1e-9);
     });
 
     it('produces weekly points (spacing = 7 days)', () => {
@@ -66,10 +125,14 @@ describe('generatePredictionLine', () => {
         }
     });
 
-    it('extends well past 2028 (covers next bull run)', () => {
-        const tHalving2028 = new Date('2028-04-18').getTime();
-        const lastX = pts[pts.length - 1].x;
-        expect(lastX).toBeGreaterThan(tHalving2028);
+    it('has strictly increasing x values (no duplicate hinge points)', () => {
+        for (let i = 1; i < pts.length; i++) {
+            expect(pts[i].x).toBeGreaterThan(pts[i - 1].x);
+        }
+    });
+
+    it('extends well past the 2028 halving', () => {
+        expect(pts[pts.length - 1].x).toBeGreaterThan(new Date('2028-04-18').getTime());
     });
 
     it('all price values are positive integers', () => {
@@ -86,30 +149,43 @@ describe('generatePredictionLine', () => {
         }
     });
 
-    it('has a bear phase that dips below the cycle top price', () => {
-        const bearPts = pts.filter(p => p.y < pTop);
-        expect(bearPts.length).toBeGreaterThan(0);
+    it('peaks at approximately the projected top', () => {
+        const peak = Math.max(...pts.map(p => p.y));
+        expect(peak).toBeCloseTo(PROJ_TOP, -3);
     });
 
-    it('minimum of bear phase is close to projectedBottomUSD (within 5%)', () => {
-        const projBottom = 27800;
-        const bearMin = Math.min(...pts.filter(p => p.y < pTop).map(p => p.y));
-        expect(bearMin).toBeGreaterThan(projBottom * 0.95);
-        expect(bearMin).toBeLessThan(projBottom * 1.05);
+    it('places the peak in 2029', () => {
+        const peak = pts.reduce((a, b) => (b.y > a.y ? b : a));
+        expect(new Date(peak.x).getFullYear()).toBe(2029);
     });
 
-    it('different projectedBottomUSD produces different bear-phase minimum', () => {
+    it('rolls over after the top rather than ending at the peak', () => {
+        const peak = pts.reduce((a, b) => (b.y > a.y ? b : a));
+        expect(pts[pts.length - 1].y).toBeLessThan(peak.y);
+    });
+
+    it('when the bottom is in, never dips below the anchor price', () => {
+        const minY = Math.min(...pts.map(p => p.y));
+        expect(minY).toBeGreaterThanOrEqual(pts[0].y * 0.999);
+    });
+
+    it('when the bottom is NOT in, routes through a projected trough', () => {
+        const p2 = makeCtx(STILL_FALLING).generatePredictionLine(PROJ_TOP, PROJ_BOTTOM);
+        const minY = Math.min(...p2.map(p => p.y));
+        expect(minY).toBeLessThan(p2[0].y);
+        expect(minY).toBeCloseTo(PROJ_BOTTOM, -3);
+    });
+
+    it('a different projected top changes the peak', () => {
         const ctx = makeCtx();
-        const pts1 = ctx.generatePredictionLine(201521, 27800);
-        const pts2 = ctx.generatePredictionLine(201521, 40000);
-        const min1 = Math.min(...pts1.filter(p => p.y < pTop).map(p => p.y));
-        const min2 = Math.min(...pts2.filter(p => p.y < pTop).map(p => p.y));
-        expect(min2).toBeGreaterThan(min1);
+        const a = ctx.generatePredictionLine(150000, PROJ_BOTTOM);
+        const b = ctx.generatePredictionLine(250000, PROJ_BOTTOM);
+        expect(Math.max(...b.map(p => p.y))).toBeGreaterThan(Math.max(...a.map(p => p.y)));
     });
 
-    it('has a recovery phase where prices climb above the top again', () => {
-        const recoveryPts = pts.filter(p => p.x > new Date('2027-01-01').getTime() && p.y > pTop);
-        expect(recoveryPts.length).toBeGreaterThan(0);
+    it('returns an empty array when there is no price data', () => {
+        const ctx = load(makeContext({ dates: [], pricesUSD: [], predLineUSD: null }), 'prediction.js');
+        expect(ctx.generatePredictionLine(PROJ_TOP, PROJ_BOTTOM)).toEqual([]);
     });
 
     it('returns at least 50 data points', () => {
@@ -135,8 +211,10 @@ describe('siGetPredPriceUSD', () => {
         }), 'prediction.js');
     }
 
-    it('returns null when predLineUSD is null', () => {
-        const c = load(makeContext({ predLineUSD: null, dates: [t0], pricesUSD: [80000] }), 'prediction.js');
+    it('returns null when predLineUSD is null and there is no real history', () => {
+        // With real history present, siGetPredPriceUSD falls back to it by design;
+        // null is only returned when there is nothing to interpolate from at all.
+        const c = load(makeContext({ predLineUSD: null, dates: [], pricesUSD: [] }), 'prediction.js');
         expect(c.siGetPredPriceUSD(t0)).toBeNull();
     });
 
