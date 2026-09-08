@@ -78,6 +78,7 @@ function updateCurrentStats() {
     document.getElementById('statBuys').textContent = buyCount;
 
     if (typeof updateCycleClock === 'function') updateCycleClock();
+    if (typeof renderTodayCard === 'function') renderTodayCard();
 
     const badge = document.getElementById('signalBadge');
     badge.textContent = curSig ? curSig.toUpperCase() : '\u2014';
@@ -427,6 +428,16 @@ async function init() {
 
     dates  = history.map(h => h.ts);
     prices = history.map(h => h.price);
+
+    // Show the data file's own last date straight away. Without this the badge
+    // reads "—" until the first live poll lands, which makes a cold load look
+    // broken; the poll upgrades it to "LIVE · HH:MM" when it succeeds.
+    const _lb = document.getElementById('liveBadge');
+    if (_lb && dates.length) {
+        _lb.textContent = fmtDate(dates[dates.length - 1]);
+        _lb.style.color = '#6a6a88';
+        _lb.style.opacity = '1';
+    }
 
     const init0 = computeSignals(prices, 365, 200, 0, 0);
     signals.push(...init0.signals);
@@ -1144,17 +1155,67 @@ async function init() {
     // initSettings() and startPricePolling() called later after poll fn is defined
 
     // ── Collapsible panels ────────────────────────────────────────────────────
+    // Everything except the price chart starts collapsed. Fully expanded the
+    // page runs ~8000px (11 screens), which buries the one thing most visits
+    // are for: what the signal says today. Each panel's state is remembered.
+    const PANEL_OPEN_BY_DEFAULT = ['price'];
+    const PANEL_STATE_KEY = 'btcPanelState';
+
+    const readPanelState = () => {
+        try { return JSON.parse(localStorage.getItem(PANEL_STATE_KEY) || '{}'); }
+        catch (e) { return {}; }
+    };
+    const writePanelState = st => {
+        try { localStorage.setItem(PANEL_STATE_KEY, JSON.stringify(st)); } catch (e) {}
+    };
+
+    const savedPanels = readPanelState();
+    document.querySelectorAll('.panel[data-panel]').forEach(panel => {
+        const key = panel.dataset.panel;
+        const collapsed = Object.prototype.hasOwnProperty.call(savedPanels, key)
+            ? !!savedPanels[key]
+            : !PANEL_OPEN_BY_DEFAULT.includes(key);
+        panel.classList.toggle('panel-collapsed', collapsed);
+    });
+
+    // The Cycle Clock is not a .panel (it renders its own header), so it gets the
+    // same collapse treatment keyed off its own header row.
+    const _cc = document.getElementById('cycleClock');
+    if (_cc) {
+        const ccCollapsed = Object.prototype.hasOwnProperty.call(savedPanels, 'cycleclock')
+            ? !!savedPanels.cycleclock
+            : true;
+        _cc.classList.toggle('cc-collapsed', ccCollapsed);
+        _cc.addEventListener('click', e => {
+            const head = e.target.closest('.cc-header');
+            if (!head || !_cc.contains(head)) return;
+            _cc.classList.toggle('cc-collapsed');
+            const st = readPanelState();
+            st.cycleclock = _cc.classList.contains('cc-collapsed');
+            writePanelState(st);
+        });
+    }
+
     document.querySelectorAll('.panel > .panel-header').forEach(header => {
         header.addEventListener('click', e => {
             if (e.target.closest('button, select, input, a')) return;
             const panel = header.closest('.panel');
             panel.classList.toggle('panel-collapsed');
+            const key = panel.dataset.panel;
+            if (key) {
+                const st = readPanelState();
+                st[key] = panel.classList.contains('panel-collapsed');
+                writePanelState(st);
+            }
             // Resize charts inside after expanding so they fill correctly
             if (!panel.classList.contains('panel-collapsed')) {
                 panel.querySelectorAll('canvas').forEach(c => {
                     const ch = Chart.getChart(c);
                     if (ch) ch.resize();
                 });
+                if (panel.dataset.panel === 'price' && typeof window.autoScaleY === 'function') {
+                    window.autoScaleY(priceChart);
+                }
             }
         });
     });
@@ -1257,13 +1318,16 @@ async function init() {
             const badge = document.getElementById('liveBadge');
             if (badge) {
                 badge.textContent = 'LIVE · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                badge.style.color = '#00cc66';
                 badge.style.opacity = '1';
             }
         } catch(e) {
             console.warn('Price poll failed:', e);
             const badge = document.getElementById('liveBadge');
             if (badge) {
-                badge.textContent = 'LIVE update failed · retrying';
+                badge.textContent = (dates && dates.length ? fmtDate(dates[dates.length - 1]) + ' · ' : '')
+                    + 'live update failed';
+                badge.style.color = '#f7931a';
                 badge.style.opacity = '1';
             }
         }

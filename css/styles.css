@@ -2141,3 +2141,57 @@ footer {
 @media (max-width: 640px) {
     .mode-desc { padding-left: 0; }
 }
+
+/* ── Today card ── */
+.today-card {
+    background: #0e0e18;
+    border: 1px solid #1c1c2e;
+    border-radius: 18px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+}
+.today-card:empty { display: none; }
+
+.today-main {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.today-verdict {
+    flex: 0 0 auto;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: 1px solid;
+    white-space: nowrap;
+}
+
+.today-body { min-width: 0; }
+
+.today-line {
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: #c8c8e0;
+}
+.today-dim { color: #8a8aa8; font-size: 0.78rem; }
+
+.today-next {
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: #f7931a;
+    margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+    .today-main { flex-direction: column; align-items: stretch; gap: 12px; }
+    .today-verdict { text-align: center; font-size: 1rem; }
+}
+
+/* Cycle Clock collapse (mirrors .panel-collapsed; it renders its own header) */
+#cycleClock .cc-header { cursor: pointer; user-select: none; }
+#cycleClock .cc-title::before { content: '▾ '; font-size: 0.8em; opacity: 0.4; }
+#cycleClock.cc-collapsed .cc-title::before { content: '▸ '; }
+#cycleClock.cc-collapsed > *:not(.cc-header) { display: none !important; }
