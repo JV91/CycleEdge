@@ -12,6 +12,13 @@ function siAddMonths(ts, n) {
     return d.getTime();
 }
 
+// Snap a timestamp to the 1st of its month (local time), so month-stepped
+// timelines and month-derived cutoffs compare on the same grid.
+function siMonthStart(ts) {
+    const d = new Date(ts);
+    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+}
+
 function siMonthLabel(ts) {
     return new Date(ts).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 }
@@ -89,7 +96,11 @@ function siBuildPlan() {
     if (!startVal) return null;
     const [sy, sm] = startVal.split('-').map(Number);
     const tStart = new Date(sy, sm - 1, 1).getTime();
-    const tStop  = siAddMonths(SI_PRED_TOP.ts, -stopMo);
+    // Normalise to the 1st of the month: the plan timeline steps month-by-month
+    // from the 1st, but SI_PRED_TOP.ts carries a mid-month day-of-month. Without
+    // this, the final buying month never satisfies siAddMonths(t,1) > tStop and
+    // the "Last monthly buy" marker is never emitted.
+    const tStop  = siMonthStart(siAddMonths(SI_PRED_TOP.ts, -stopMo));
     const tEnd   = siAddMonths(SI_PRED_TOP.ts, 4); // show 4 months after top
 
     // Lump sum price-target triggers — each fires when BTC ≤ targetUSD OR backstop month reached
@@ -159,7 +170,10 @@ function siBuildPlan() {
         const isLastMonthlyBuy = monthlyThis > 0 && siAddMonths(t, 1) > tStop;
         const deployThis = lumpThis + monthlyThis;
 
-        let note = lumpNote || (isLastMonthlyBuy ? 'Last monthly buy' : '');
+        // Both can occur in the same month - keep both rather than letting the
+        // lump-sum note hide the 'Last monthly buy' marker.
+        let note = [lumpNote, isLastMonthlyBuy ? 'Last monthly buy' : '']
+            .filter(Boolean).join(' · ');
         let btcBought = 0;
 
         // Helper: invest into leveraged bucket
@@ -256,7 +270,7 @@ function siBuildPlan() {
                     exitProceeds += fullMstr * fraction;
                     remainFracMstr -= fraction;
                 }
-                note = SI_EXITS[ei].label + ` — sell ${fraction * 100}%`;
+                note = (note ? note + ' · ' : '') + SI_EXITS[ei].label + ` — sell ${fraction * 100}%`;
             }
         }
 
