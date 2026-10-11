@@ -347,6 +347,16 @@
         </div>
         <div style="font-size:0.65rem;color:#333;margin:-12px 0 14px;padding-left:2px">Prediction curve uses cycle repeat method (prev cycle shape). Adjust bottom/top to scale.</div>
 
+        <!-- Advanced: entry triggers, extra buys, signal rules.
+             Basic (the inputs and allocation above) covers the common case in
+             ~10 fields; the 23 below are set once and rarely revisited, so they
+             start folded away rather than competing for attention. -->
+        <details class="si-advanced" id="siAdvanced">
+            <summary class="si-advanced-summary">
+                <span class="si-advanced-label">Advanced — entry triggers, extra buys &amp; signal rules</span>
+                <span class="si-advanced-hint">tranche targets, one-off buys, Z-score and manual rules</span>
+            </summary>
+
         <!-- Lump sum price triggers -->
         <div class="si-triggers">
             <div class="si-triggers-title">Lump Sum Entry Triggers — each deploys <strong id="siTrancheAmt" style="color:#f7931a">—</strong> when BTC drops to target (USD) or backstop date is reached</div>
@@ -452,6 +462,8 @@
                 <span>%</span>
             </div>
         </div>
+
+        </details>
 
         <!-- Allocation -->
         <div class="si-alloc-row">

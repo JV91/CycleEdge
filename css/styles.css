@@ -2323,3 +2323,54 @@ footer {
 .hist-table th {
     font-family: var(--sans);
 }
+
+/* ── Advanced strategy group ── */
+.si-advanced {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    margin-bottom: 12px;
+}
+
+.si-advanced-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 11px 15px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+.si-advanced-summary::-webkit-details-marker { display: none; }
+.si-advanced-summary::before {
+    content: '▸';
+    color: var(--text-faint);
+    font-size: 0.8em;
+}
+.si-advanced[open] > .si-advanced-summary::before { content: '▾'; }
+.si-advanced[open] > .si-advanced-summary {
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+}
+
+.si-advanced-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--text-muted);
+}
+.si-advanced-hint {
+    font-size: 0.69rem;
+    color: var(--text-faint);
+}
+.si-advanced-summary:hover .si-advanced-label { color: var(--text-2); }
+
+/* The nested trigger blocks already carry their own frame; drop the outer
+   padding doubling so the group does not look like a box inside a box. */
+.si-advanced > .si-triggers { margin: 0 10px 10px; }
+.si-advanced > .si-triggers:first-of-type { margin-top: 10px; }
+
+@media (max-width: 640px) {
+    .si-advanced-hint { display: none; }
+}

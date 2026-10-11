@@ -1165,6 +1165,15 @@ async function init() {
         });
     }
 
+    // Advanced strategy group: remember whether it was left open.
+    const _adv = document.getElementById('siAdvanced');
+    if (_adv) {
+        try { _adv.open = localStorage.getItem('btcSiAdvanced') === '1'; } catch (e) {}
+        _adv.addEventListener('toggle', () => {
+            try { localStorage.setItem('btcSiAdvanced', _adv.open ? '1' : '0'); } catch (e) {}
+        });
+    }
+
     // ── Collapsible panels ────────────────────────────────────────────────────
     // Everything except the price chart starts collapsed. Fully expanded the
     // page runs ~8000px (11 screens), which buries the one thing most visits
