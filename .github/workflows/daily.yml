@@ -1,0 +1,66 @@
+name: Data refresh
+
+# WHY THIS EXISTS
+# ---------------
+# data/btc.json and data/mstr.json are committed files, and GitHub Pages serves
+# exactly what is committed. Without a scheduled job they only moved when
+# someone ran scripts/update-data.js by hand and pushed — which is how the site
+# came to be serving a chart that ended 68 days earlier.
+#
+# The browser's live poll (js/main.js _pollPrice) is NOT a substitute: it
+# appends a single point for *today* from Binance, so a long gap renders as a
+# flat line jumping straight from the last committed day to now. Only this job
+# fills the days in between.
+#
+# SCHEDULING
+# ----------
+# GitHub runs scheduled jobs late, and worst at the top of the hour when every
+# repo's '0 * * * *' fires at once. Cycle Tide measured 2-5h delays on '0 18'
+# and '0 23'. Off-the-hour minutes queue far less, and two runs a day mean one
+# dropped run does not leave the site stale for a whole day.
+on:
+  schedule:
+    - cron: '37 1 * * *'    # after the daily close has settled everywhere
+    - cron: '23 13 * * *'   # midday top-up, so an evening visit is same-day
+  workflow_dispatch:        # manual trigger
+
+permissions:
+  contents: write           # needed to commit refreshed data
+
+# Two overlapping runs would race on the same files and fail the second push.
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch latest prices
+        run: node scripts/update-data.js
+
+      # The data files are the only link between the fetch script and the site.
+      # A truncated or malformed file would otherwise be committed and served,
+      # so check before committing rather than after someone notices.
+      - name: Validate data files
+        run: node scripts/validate-data.mjs
+
+      - name: Commit refreshed data
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/btc.json data/mstr.json
+          git diff --staged --quiet && echo "No change" && exit 0
+          LAST=$(node -e "const d=require('./data/btc.json');const p=d[d.length-1];console.log(new Date(p.ts).toISOString().slice(0,10)+' \$'+Math.round(p.price))")
+          git commit -m "Data refresh — $LAST"
+          # A commit can land on main while this run is fetching. Replay onto
+          # it rather than failing; on a data-file conflict the version this
+          # run just fetched is the fresher one, so it wins.
+          git pull --rebase -X theirs origin main
+          git push
